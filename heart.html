@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>для тебя ❤️</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const MAIN = "Мен сени сүйөм";   // крупная надпись в центре
+const WORDS = [MAIN,"I love you","Я тебя люблю","Мен сені сүйемін","Men seni sevaman","Seni seviyorum",
+"Je t'aime","Te quiero","Ich liebe dich","Ti amo","Eu te amo","我爱你","愛してる","사랑해","أحبك",
+"मैं तुमसे प्यार करता हूँ","Σ' αγαπώ","Ман туро дӯст медорам","Kocham cię","Ik hou van jou",
+"Я тебе кохаю","მიყვარხარ","Սիրում եմ քեզ","אני אוהב אותך","ผมรักคุณ","Anh yêu em","Aku cinta kamu"];
+const COLORS = ["#ff1f5a","#ff4d7d","#ff7aa2","#e6004c","#ffb3c7","#ff2e2e"];
+
+const c = document.getElementById("c"), g = c.getContext("2d");
+let W,H,S,items=[],start=performance.now();
+
+// внутри сердца? (x,y в единицах S, y вверх)
+const inside = (x,y) => Math.pow(x*x+y*y-1,3) - x*x*y*y*y <= 0;
+
+function build(){
+  const d = devicePixelRatio||1;
+  W=innerWidth; H=innerHeight;
+  c.width=W*d; c.height=H*d; c.style.width=W+"px"; c.style.height=H+"px";
+  g.setTransform(d,0,0,d,0,0);
+  S = Math.min(W/2.45, H/2.7);
+  const size = Math.max(7, S/17), row = size*1.12;
+  items=[]; let n=0;
+  for(let py=-1.25*S; py<1.1*S; py+=row){
+    const y = -(py/S);
+    // края сердца в этой строке (слева и справа отдельно, чтобы была выемка сверху)
+    const spans=[]; let from=null;
+    for(let px=-1.2*S; px<=1.2*S+2; px+=2){
+      const on = px<=1.2*S && inside(px/S,y);
+      if(on && from===null) from=px;
+      if(!on && from!==null){ spans.push([from,px]); from=null; }
+    }
+    for(const [a,b] of spans){
+      let x=a;
+      while(b-x>size){
+        const word = WORDS[(n*7)%WORDS.length]; n++;
+        g.font=`bold ${size}px sans-serif`;
+        const full=g.measureText(word).width, w=Math.min(full,b-x);
+        if(w < full*0.6){           // не сплющивать слишком сильно
+          const short="❤"; g.fillStyle="#f00";
+          items.push({t:short,x:x+(b-x)/2,y:py,w:Math.min(b-x,size),size,col:"#ff1f5a",d:Math.random()*3.5});
+          break;
+        }
+        items.push({t:word,x:x+w/2,y:py,w,size,col:COLORS[n%COLORS.length],d:Math.random()*3.5});
+        x+=w+size*0.35;
+      }
+    }
+  }
+}
+addEventListener("resize",build); build();
+
+function loop(now){
+  const t=(now-start)/1000;
+  const p=(t%1.2)/1.2;                       // сердцебиение
+  const beat = t<4 ? 1 : 1+0.05*Math.exp(-((p-.1)**2)/.004)+0.035*Math.exp(-((p-.35)**2)/.004);
+  g.clearRect(0,0,W,H);
+  g.save();
+  g.translate(W/2,H/2+S*0.1); g.scale(beat,beat);
+  g.textAlign="center"; g.textBaseline="middle";
+  for(const i of items){
+    const a=Math.max(0,Math.min(1,(t-i.d)/0.8));
+    if(!a) continue;
+    g.globalAlpha=a; g.fillStyle=i.col;
+    g.font=`bold ${i.size}px sans-serif`;
+    g.fillText(i.t, i.x, i.y+(1-a)*20, i.w);
+  }
+  const m=Math.max(0,Math.min(1,(t-4)/1.5));
+  if(m){
+    g.globalAlpha=m; g.font=`bold ${S/6}px sans-serif`;
+    g.lineWidth=7; g.lineJoin="round"; g.strokeStyle="#000";
+    g.shadowColor="#ff1f5a"; g.shadowBlur=20;
+    g.strokeText(MAIN,0,-S*0.1,S*1.7);
+    g.fillStyle="#fff"; g.fillText(MAIN,0,-S*0.1,S*1.7);
+  }
+  g.restore();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
